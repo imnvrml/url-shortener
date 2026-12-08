@@ -7,9 +7,9 @@ from typing import Annotated, Any
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Path, Query, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
-from . import repository
+from . import __version__, db, repository
 from .config import Settings
 from .deps import Clock, get_clock, get_db, get_settings
 from .errors import APIError
@@ -19,6 +19,7 @@ from .schemas import (
     ApiKeyCreate,
     ApiKeyCreated,
     ErrorResponse,
+    Health,
     Link,
     LinkCreate,
     LinkList,
@@ -73,6 +74,35 @@ def _owned_link(db: sqlite3.Connection, code: str, principal: Principal) -> Link
     if record is None or record.owner_id != principal.key_id:
         raise APIError(404, "not_found", "Link not found")
     return record
+
+
+# --- Health -----------------------------------------------------------------
+
+
+@router.get(
+    "/health",
+    response_model=Health,
+    tags=["health"],
+    summary="Liveness and readiness probe (public)",
+    responses={503: {"model": Health, "description": "A dependency is unavailable"}},
+)
+def health(settings: Annotated[Settings, Depends(get_settings)]) -> JSONResponse:
+    try:
+        conn = db.connect(settings.database_path)
+        try:
+            conn.execute("SELECT 1 FROM links LIMIT 1").fetchall()
+        finally:
+            conn.close()
+        database = "ok"
+    except Exception:
+        database = "unavailable"
+    healthy = database == "ok"
+    body = Health(
+        status="ok" if healthy else "degraded",
+        version=__version__,
+        checks={"database": database},
+    )
+    return JSONResponse(status_code=200 if healthy else 503, content=body.model_dump())
 
 
 # --- API keys ---------------------------------------------------------------

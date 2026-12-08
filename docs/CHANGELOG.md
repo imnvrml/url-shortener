@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-08
+
+### Added
+- `GET /v1/health` — liveness/readiness probe with a database check (`503` when degraded).
+- Structured JSON logs on stdout, one access-log line per request with request id, status,
+  duration and API-key prefix (never the key itself).
+- `X-Request-ID` header: propagated when valid, generated otherwise; included in error bodies.
+- Resilience: per-client token-bucket rate limiting (`429` + `Retry-After`,
+  `X-RateLimit-*` headers), request timeouts (`504`), 16 KiB request-body limit (`413`),
+  SQLite busy timeout.
+- Unhandled exceptions are logged and answered with a JSON `500`; the process never crashes.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added
