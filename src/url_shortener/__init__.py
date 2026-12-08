@@ -1,3 +1,3 @@
 """URL Shortener REST API."""
 
-__version__ = "0.3.0"
+__version__ = "1.0.0"

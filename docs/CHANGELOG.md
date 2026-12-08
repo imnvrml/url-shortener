@@ -6,6 +6,14 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
+First stable release. The `/v1` API, error format and configuration variables are now
+considered stable and follow semantic versioning.
+
+### Changed
+- Version bumped to 1.0.0; OpenAPI document regenerated.
+
 ### Added
 - `docs/openapi.yaml`, generated from the code (`python -m url_shortener.openapi_export`) and
   verified by a test so it cannot drift from the implementation.
@@ -49,3 +57,9 @@ uses [Semantic Versioning](https://semver.org/).
 - Consistent JSON error format and strict input validation.
 - Configuration through environment variables only.
 - Automated tests with pytest.
+
+[Unreleased]: https://github.com/imnvrml/url-shortener/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/imnvrml/url-shortener/compare/v0.3.0...v1.0.0
+[0.3.0]: https://github.com/imnvrml/url-shortener/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/imnvrml/url-shortener/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/imnvrml/url-shortener/releases/tag/v0.1.0
