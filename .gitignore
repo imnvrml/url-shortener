@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local configuration and data (never commit secrets)
+.env
+*.db
+*.sqlite3
+data/
+
+# Assignment handout
+*.pdf
+
+# Editors
+.vscode/
+.idea/
