@@ -6,6 +6,11 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-08
+
+### Changed
+- README: group number (M666i5) and author (Ramil İmanov).
+
 ## [1.0.0] - 2026-12-08
 
 First stable release. The `/v1` API, error format and configuration variables are now
@@ -58,7 +63,8 @@ considered stable and follow semantic versioning.
 - Configuration through environment variables only.
 - Automated tests with pytest.
 
-[Unreleased]: https://github.com/imnvrml/url-shortener/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/imnvrml/url-shortener/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/imnvrml/url-shortener/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/imnvrml/url-shortener/compare/v0.3.0...v1.0.0
 [0.3.0]: https://github.com/imnvrml/url-shortener/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/imnvrml/url-shortener/compare/v0.1.0...v0.2.0

@@ -8,9 +8,8 @@ workflow, a CI pipeline, a container image, and basic security and reliability m
 
 | | |
 |---|---|
-| **Group number** | `<N>` |
-| **Member 1** | `<First name Last name>` |
-| **Member 2** | `<First name Last name>` |
+| **Group number** | M666i5 |
+| **Author** | Ramil İmanov (individual project) |
 
 ## Features
 
