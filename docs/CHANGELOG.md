@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-08
+
+### Added
+- GitHub Actions pipeline on every push and pull request: Ruff lint and format check,
+  pytest with coverage report (fails below 85 %), `pip-audit` dependency scan, Docker build
+  and container smoke test.
+- `Dockerfile` (non-root user, health check, `/data` volume) and `docker-compose.yml`.
+- `python -m url_shortener` entry point reading `HOST` and `PORT`.
+- Fully pinned `requirements.txt` / `requirements-dev.txt`, `.env.example`, Dependabot config.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
