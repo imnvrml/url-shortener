@@ -48,7 +48,11 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         version=__version__,
         description=(
             "Create short links for long URLs and redirect visitors. "
-            "Authenticate with an `X-API-Key` header; keys are issued by an administrator."
+            "Authenticate with an `X-API-Key` header; keys are issued by an administrator.\n\n"
+            "Every response carries an `X-Request-ID` header (a valid incoming value is reused). "
+            'Errors share one JSON shape: `{"error": {"code", "message", '
+            '"details"?, "request_id"}}`. Requests are rate limited per client IP; '
+            "responses include `X-RateLimit-Limit` and `X-RateLimit-Remaining`."
         ),
         lifespan=lifespan,
     )

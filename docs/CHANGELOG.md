@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `docs/openapi.yaml`, generated from the code (`python -m url_shortener.openapi_export`) and
+  verified by a test so it cannot drift from the implementation.
+- OpenAPI now documents the shared 500/504 errors, 413 body limit, `Location` and
+  `Retry-After` headers, `X-Request-ID` and rate-limit headers.
+- Security notes, SLO definitions, dependency-scan report and a complete README.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added

@@ -26,7 +26,12 @@ from .schemas import (
 )
 from .security import Principal, generate_api_key, hash_api_key, require_admin, require_api_key
 
-router = APIRouter(prefix="/v1")
+_COMMON_ERRORS: dict[int | str, dict[str, Any]] = {
+    500: {"model": ErrorResponse, "description": "Unexpected server error"},
+    504: {"model": ErrorResponse, "description": "Request timed out"},
+}
+
+router = APIRouter(prefix="/v1", responses=_COMMON_ERRORS)
 
 Db = Annotated[sqlite3.Connection, Depends(get_db)]
 Auth = Annotated[Principal, Depends(require_api_key)]
@@ -48,11 +53,22 @@ def _err(*codes: int) -> dict[int | str, dict[str, Any]]:
         404: "Not found (or not owned by the caller)",
         409: "Alias already in use",
         410: "Link has expired",
+        413: "Request body larger than 16 KiB",
         422: "Request validation failed",
         429: "Rate limit exceeded",
         503: "Service unavailable",
     }
-    return {c: {"model": ErrorResponse, "description": descriptions[c]} for c in codes}
+    responses: dict[int | str, dict[str, Any]] = {
+        c: {"model": ErrorResponse, "description": descriptions[c]} for c in codes
+    }
+    if 429 in responses:
+        responses[429]["headers"] = {
+            "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {"type": "integer"},
+            }
+        }
+    return responses
 
 
 def _to_link(record: LinkRecord, settings: Settings) -> Link:
@@ -115,7 +131,7 @@ def health(settings: Annotated[Settings, Depends(get_settings)]) -> JSONResponse
     tags=["admin"],
     summary="Issue a new API key (admin only)",
     dependencies=[Depends(require_admin)],
-    responses=_err(401, 403, 422, 429),
+    responses=_err(401, 403, 413, 422, 429),
 )
 def create_api_key(
     body: ApiKeyCreate, db: Db, clock: Annotated[Clock, Depends(get_clock)]
@@ -146,7 +162,7 @@ def create_api_key(
     ),
     responses={
         200: {"model": Link, "description": "Existing link returned (duplicate URL)"},
-        **_err(401, 409, 422, 429),
+        **_err(401, 409, 413, 422, 429, 503),
     },
 )
 def create_link(
@@ -243,7 +259,12 @@ def delete_link(code: CodePath, db: Db, principal: Auth) -> Response:
     tags=["redirect"],
     summary="Follow a short link (public)",
     responses={
-        307: {"description": "Redirect to the target URL (see the Location header)"},
+        307: {
+            "description": "Redirect to the target URL",
+            "headers": {
+                "Location": {"description": "The target URL", "schema": {"type": "string"}}
+            },
+        },
         **_err(404, 410, 422, 429),
     },
 )
