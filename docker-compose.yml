@@ -1,0 +1,17 @@
+services:
+  url-shortener:
+    build: .
+    image: url-shortener:latest
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: ${PORT:-8000}
+    volumes:
+      - url-shortener-data:/data
+    restart: unless-stopped
+
+volumes:
+  url-shortener-data:
