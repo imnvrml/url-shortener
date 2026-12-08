@@ -135,7 +135,10 @@ def test_get_and_delete_link(client, alice):
 def test_get_unknown_link_returns_404(client, alice):
     resp = client.get("/v1/links/doesnotexist", headers=alice)
     assert resp.status_code == 404
-    assert resp.json() == {"error": {"code": "not_found", "message": "Link not found"}}
+    error = resp.json()["error"]
+    assert error["code"] == "not_found"
+    assert error["message"] == "Link not found"
+    assert error["request_id"] == resp.headers["X-Request-ID"]
 
 
 def test_invalid_code_in_path_is_rejected(client, alice):
