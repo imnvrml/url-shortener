@@ -1,0 +1,704 @@
+openapi: 3.1.0
+info:
+  title: URL Shortener API
+  description: 'Create short links for long URLs and redirect visitors. Authenticate with an `X-API-Key`
+    header; keys are issued by an administrator.
+
+
+    Every response carries an `X-Request-ID` header (a valid incoming value is reused). Errors share one
+    JSON shape: `{"error": {"code", "message", "details"?, "request_id"}}`. Requests are rate limited
+    per client IP; responses include `X-RateLimit-Limit` and `X-RateLimit-Remaining`.'
+  version: 0.3.0
+paths:
+  /v1/health:
+    get:
+      tags:
+      - health
+      summary: Liveness and readiness probe (public)
+      operationId: health_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '504':
+          description: Request timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: A dependency is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /v1/api-keys:
+    post:
+      tags:
+      - admin
+      summary: Issue a new API key (admin only)
+      operationId: create_api_key_v1_api_keys_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiKeyCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyCreated'
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '504':
+          description: Request timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Credentials valid but not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request body larger than 16 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - AdminTokenAuth: []
+  /v1/links:
+    post:
+      tags:
+      - links
+      summary: Create a short link
+      description: Creates a short link owned by the caller. Without an `alias` a random 7-character code
+        is generated. **Duplicate handling:** if the request has neither `alias` nor `expires_in_seconds`
+        and the caller already owns a generated, non-expiring link to the same URL, that link is returned
+        with status 200 instead of creating a new one.
+      operationId: create_link_v1_links_post
+      security:
+      - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '504':
+          description: Request timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '200':
+          description: Existing link returned (duplicate URL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Alias already in use
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: Request body larger than 16 KiB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags:
+      - links
+      summary: List the caller's links
+      operationId: list_links_v1_links_get
+      security:
+      - ApiKeyAuth: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          description: Page size
+          default: 20
+          title: Limit
+        description: Page size
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          description: Number of items to skip
+          default: 0
+          title: Offset
+        description: Number of items to skip
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkList'
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '504':
+          description: Request timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/links/{code}:
+    get:
+      tags:
+      - links
+      summary: Get one of the caller's links
+      operationId: get_link_v1_links__code__get
+      security:
+      - ApiKeyAuth: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: ^[A-Za-z0-9_-]{3,32}$
+          description: Short code or custom alias.
+          title: Code
+        description: Short code or custom alias.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '504':
+          description: Request timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found (or not owned by the caller)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags:
+      - links
+      summary: Delete one of the caller's links
+      operationId: delete_link_v1_links__code__delete
+      security:
+      - ApiKeyAuth: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: ^[A-Za-z0-9_-]{3,32}$
+          description: Short code or custom alias.
+          title: Code
+        description: Short code or custom alias.
+      responses:
+        '204':
+          description: Successful Response
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '504':
+          description: Request timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Missing or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found (or not owned by the caller)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/r/{code}:
+    get:
+      tags:
+      - redirect
+      summary: Follow a short link (public)
+      operationId: follow_link_v1_r__code__get
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: ^[A-Za-z0-9_-]{3,32}$
+          description: Short code or custom alias.
+          title: Code
+        description: Short code or custom alias.
+      responses:
+        '307':
+          description: Redirect to the target URL
+          headers:
+            Location:
+              description: The target URL
+              schema:
+                type: string
+        '500':
+          description: Unexpected server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '504':
+          description: Request timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not found (or not owned by the caller)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '410':
+          description: Link has expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Request validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    ApiKeyCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 64
+          minLength: 1
+          title: Name
+          description: Human-readable owner name for the key.
+          examples:
+          - alice
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      title: ApiKeyCreate
+    ApiKeyCreated:
+      properties:
+        id:
+          type: integer
+          title: Id
+        name:
+          type: string
+          title: Name
+        api_key:
+          type: string
+          title: Api Key
+          description: The secret key. It is shown only once; store it safely.
+        key_prefix:
+          type: string
+          title: Key Prefix
+          description: Non-secret prefix that identifies the key in logs.
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - name
+      - api_key
+      - key_prefix
+      - created_at
+      title: ApiKeyCreated
+    ErrorBody:
+      properties:
+        code:
+          type: string
+          title: Code
+          description: Stable, machine-readable code.
+          examples:
+          - not_found
+        message:
+          type: string
+          title: Message
+          examples:
+          - Link not found
+        details:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/ErrorDetail'
+            type: array
+          - type: 'null'
+          title: Details
+        request_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Request Id
+          description: Correlates with server logs.
+      type: object
+      required:
+      - code
+      - message
+      title: ErrorBody
+    ErrorDetail:
+      properties:
+        location:
+          type: string
+          title: Location
+          description: 'Where the problem is: body, query, path or header.'
+        field:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Field
+          description: Dotted path of the invalid field.
+        message:
+          type: string
+          title: Message
+      type: object
+      required:
+      - location
+      - message
+      title: ErrorDetail
+    ErrorResponse:
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      type: object
+      required:
+      - error
+      title: ErrorResponse
+    Health:
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - degraded
+          title: Status
+        version:
+          type: string
+          title: Version
+        checks:
+          additionalProperties:
+            type: string
+          type: object
+          title: Checks
+          examples:
+          - database: ok
+      type: object
+      required:
+      - status
+      - version
+      - checks
+      title: Health
+    Link:
+      properties:
+        code:
+          type: string
+          title: Code
+          examples:
+          - aB3xY9k
+        short_url:
+          type: string
+          title: Short Url
+          examples:
+          - http://localhost:8000/v1/r/aB3xY9k
+        target_url:
+          type: string
+          title: Target Url
+        is_custom:
+          type: boolean
+          title: Is Custom
+          description: True when the code is a user-chosen alias.
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        expires_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Expires At
+        clicks:
+          type: integer
+          minimum: 0.0
+          title: Clicks
+          description: Number of successful redirects.
+      type: object
+      required:
+      - code
+      - short_url
+      - target_url
+      - is_custom
+      - created_at
+      - clicks
+      title: Link
+    LinkCreate:
+      properties:
+        url:
+          type: string
+          title: Url
+          description: Absolute http(s) URL to shorten.
+          examples:
+          - https://example.com/some/very/long/path?with=query
+        alias:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Alias
+          description: 'Optional custom short code: 3-32 characters of A-Z, a-z, 0-9, ''_'' or ''-''.'
+          examples:
+          - my-link
+        expires_in_seconds:
+          anyOf:
+          - type: integer
+            maximum: 31536000.0
+            minimum: 60.0
+          - type: 'null'
+          title: Expires In Seconds
+          description: Optional lifetime of the link in seconds (60 s to 365 days).
+          examples:
+          - 86400
+      additionalProperties: false
+      type: object
+      required:
+      - url
+      title: LinkCreate
+    LinkList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/Link'
+          type: array
+          title: Items
+        total:
+          type: integer
+          minimum: 0.0
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: LinkList
+  securitySchemes:
+    AdminTokenAuth:
+      type: apiKey
+      description: Administrator token configured through the ADMIN_TOKEN environment variable.
+      in: header
+      name: X-Admin-Token
+    ApiKeyAuth:
+      type: apiKey
+      description: Per-user API key issued by an administrator via POST /v1/api-keys.
+      in: header
+      name: X-API-Key
+servers:
+- url: http://localhost:8000
+  description: Local development
