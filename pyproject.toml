@@ -1,6 +1,6 @@
 [project]
 name = "url-shortener"
-version = "1.0.1"
+version = "1.0.2"
 description = "A small, well-engineered URL shortener REST API"
 readme = "README.md"
 requires-python = ">=3.12"
