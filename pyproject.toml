@@ -5,7 +5,7 @@ description = "A small, well-engineered URL shortener REST API"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi==0.165.2",
+    "fastapi==0.168.3",
     "uvicorn[standard]==0.56.0",
     "pydantic==2.14.4",
 ]
